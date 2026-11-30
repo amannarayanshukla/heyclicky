@@ -64,13 +64,20 @@ export async function teachFromImages({ crop, page, question, marked, pageText, 
   const ask = userPrompt({ question, marked, pageText, reasons, level });
   const first = pickModel(model);
   const other = first === "gemini" ? "lite" : "gemini";
-  try {
-    return { model: MODELS[first], json: parse(await call(first, crop, page, ask)) };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "fail";
-    console.error(first + " failed:", msg.slice(0, 160));
-    return { model: MODELS[other], json: parse(await call(other, crop, page, ask)) };
+  // OpenRouter serves the same model on a separate bill, so a Gemini billing or quota failure does not stop a lesson.
+  let last = new Error("lesson failed");
+  for (const which of [first, "openrouter", other]) {
+    try {
+      const text = which === "openrouter"
+        ? await openrouter([{ mime: "image/png", data: crop.toString("base64") }, { mime: "image/png", data: page.toString("base64") }], ask)
+        : await call(which, crop, page, ask);
+      return { model: which === "openrouter" ? "openrouter" : MODELS[which], json: parse(text) };
+    } catch (err) {
+      last = err instanceof Error ? err : new Error("fail");
+      console.error(which + " failed:", last.message.slice(0, 160));
+    }
   }
+  throw last;
 }
 
 function call(which, crop, page, ask) {
@@ -466,7 +473,12 @@ async function callOne(which, image, mime, ask, systemInstruction) {
   return geminiOne(image, mime, ask, MODELS[which], systemInstruction);
 }
 
-async function openrouterOne(image, mime, prompt) {
+function openrouterOne(image, mime, prompt) {
+  return openrouter([{ mime, data: image }], prompt);
+}
+
+/** The same Gemini model through OpenRouter: one prompt, any number of images. */
+async function openrouter(images, prompt) {
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -475,14 +487,14 @@ async function openrouterOne(image, mime, prompt) {
     },
     signal: AbortSignal.timeout(90000),
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
+      model: "google/gemini-3.5-flash",
       temperature: 0.3,
       response_format: { type: "json_object" },
       messages: [{
         role: "user",
         content: [
+          ...images.map((img) => ({ type: "image_url", image_url: { url: "data:" + img.mime + ";base64," + img.data } })),
           { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: "data:" + mime + ";base64," + image } },
         ],
       }],
     }),

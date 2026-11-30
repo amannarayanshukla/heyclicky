@@ -30,17 +30,13 @@ export function analogyBoard({ lesson, text, level }) {
   return job;
 }
 
-async function draw(lesson, text, level) {
-  const who = level === "child" ? "Draw it for a five-year-old." : "Draw it for a high-school student.";
+async function viaGemini(prompt) {
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": key("GEMINI_API_KEY") },
     signal: AbortSignal.timeout(25000),
     body: JSON.stringify({
-      contents: [{
-        role: "user",
-        parts: [{ text: PROMPT + "\n\n" + who + "\n\nLesson: " + lesson + "\nAnalogy line: " + text }],
-      }],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.5, responseMimeType: "application/json", maxOutputTokens: 4096 },
     }),
   });
@@ -48,6 +44,32 @@ async function draw(lesson, text, level) {
   const data = await r.json();
   const raw = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
   if (!raw) throw new Error("analogy empty");
+  return raw;
+}
+
+async function viaOpenRouter(prompt) {
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + key("OPENROUTER_API_KEY") },
+    signal: AbortSignal.timeout(40000),
+    body: JSON.stringify({
+      model: "google/" + MODEL,
+      temperature: 0.5,
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  if (!r.ok) throw new Error("analogy openrouter " + r.status);
+  const raw = (await r.json()).choices?.[0]?.message?.content;
+  if (!raw) throw new Error("analogy empty");
+  return raw;
+}
+
+async function draw(lesson, text, level) {
+  const who = level === "child" ? "Draw it for a five-year-old." : "Draw it for a high-school student.";
+  const prompt = PROMPT + "\n\n" + who + "\n\nLesson: " + lesson + "\nAnalogy line: " + text;
+  // The same model through OpenRouter when Gemini's own bill or quota says no.
+  const raw = await viaGemini(prompt).catch(() => viaOpenRouter(prompt));
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("analogy no json");

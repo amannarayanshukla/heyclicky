@@ -21,6 +21,8 @@ cp .env.example .env    # then set GEMINI_API_KEY
 docker compose up --build
 ```
 
+**Figures in a Docker run.** The ray diagrams on the solve board are drawn by a separate diagram renderer that is not part of this repo. In a plain `docker compose up` the tutor still explains, marks the page, speaks, and writes out the working for a question step by step, but the figure is not drawn; the board says "Couldn't draw the figure — following with steps." The hosted demo has the renderer attached, so figures are drawn there.
+
 Without Docker (Node 22 or newer):
 
 ```bash

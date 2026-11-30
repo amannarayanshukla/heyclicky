@@ -1,6 +1,8 @@
 # Start with:  docker compose up --build   then open http://localhost:3000
 # No keys are needed to start. Without a key the app opens and can be used up to the point
 # where it would call the AI, and then says "Key not set".
+# Note: ray diagrams on the solve board need a separate diagram renderer that is not in this repo.
+# In this plain Docker run a solution shows its working steps without the figure (see README).
 services:
   app:
     build: .

@@ -1,0 +1,14 @@
+# Start with:  docker compose up --build   then open http://localhost:3000
+# No keys are needed to start. Without a key the app opens and can be used up to the point
+# where it would call the AI, and then says "Key not set".
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Read from your shell or from an optional .env file next to this one. Empty is fine.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ZHIPU_API_KEY: ${ZHIPU_API_KEY:-}
+    restart: unless-stopped

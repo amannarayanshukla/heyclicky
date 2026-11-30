@@ -1,0 +1,32 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;550;700&family=Syne:wght@600;700&display=swap");
+
+:root {
+  --hand: "Segoe Print", "Comic Sans MS", cursive;
+  --ui: "Figtree", "Avenir Next", sans-serif;
+  --display: "Syne", "Avenir Next", sans-serif;
+  --desk: #1c2329;
+  --chrome: #eef1ec;
+  --chrome-line: #d2d8d0;
+  --ink: #1a2228;
+  --muted: #5c676f;
+  --paper: #f7f4ee;
+  --accent: #0f6b5c;
+  --accent-ink: #f4fffb;
+  --danger: #c62828;
+  --chip: #ffffff;
+  --chip-on: #1a2228;
+  --chip-on-ink: #f4fffb;
+}
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+  font-family: var(--ui);
+  color: var(--ink);
+}
+
+body {
+  background:
+    radial-gradient(1200px 700px at 50% -10%, #2a343c 0%, transparent 55%),
+    var(--desk);
+}
